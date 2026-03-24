@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grade Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    h1 { margin-bottom: 24px; }
+    h2 { margin-bottom: 12px; }
+    form { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; }
+    input { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+    button { padding: 8px 16px; background: #222; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #444; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+    th { font-weight: bold; background: #f5f5f5; }
+    .delete-btn { background: none; color: red; border: none; cursor: pointer; font-size: 13px; padding: 0; }
+    .delete-btn:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <h1>Student Grade Tracker</h1>
+
+  <h2>Add Student</h2>
+  <form id="addForm">
+    <input type="text" id="name" placeholder="Student name" required />
+    <input type="text" id="subject" placeholder="Subject" required />
+    <input type="number" id="grade" placeholder="Grade" min="0" max="100" required />
+    <button type="submit">Add</button>
+  </form>
+
+  <h2>Students</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Subject</th>
+        <th>Grade</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+  </table>
+
+  <script>
+    const table = document.getElementById('studentTable');
+
+    async function loadStudents() {
+      const res = await fetch('/students');
+      const students = await res.json();
+      table.innerHTML = '';
+      students.forEach(s => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${s.name}</td>
+          <td>${s.subject}</td>
+          <td>
+            <input type="number" value="${s.grade}" min="0" max="100"
+              onchange="updateGrade('${s._id}', this.value)" style="width:60px; padding:4px; border:1px solid #ccc; border-radius:4px;" />
+          </td>
+          <td><button class="delete-btn" onclick="deleteStudent('${s._id}')">Delete</button></td>
+        `;
+        table.appendChild(row);
+      });
+    }
+
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const subject = document.getElementById('subject').value;
+      const grade = document.getElementById('grade').value;
+      await fetch('/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, subject, grade: Number(grade) })
+      });
+      e.target.reset();
+      loadStudents();
+    });
+
+    async function updateGrade(id, grade) {
+      await fetch(`/students/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grade: Number(grade) })
+      });
+      loadStudents();
+    }
+
+    async function deleteStudent(id) {
+      await fetch(`/students/${id}`, { method: 'DELETE' });
+      loadStudents();
+    }
+
+    loadStudents();
+  </script>
+
+</body>
+</html>
